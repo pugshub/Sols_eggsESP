@@ -1,0 +1,377 @@
+repeat task.wait() until game:IsLoaded()
+
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local UserInputService = game:GetService("UserInputService")
+
+pcall(function()
+    CoreGui:FindFirstChild("EggTrackerUI"):Destroy()
+end)
+
+local EggEnabled = false
+local AntiAfkEnabled = false
+local Connections = {}
+local LastInputTime = tick()
+
+------------------------------------------------
+-- GUI
+------------------------------------------------
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "EggTrackerUI"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
+
+local BorderFrame = Instance.new("Frame")
+BorderFrame.Parent = ScreenGui
+BorderFrame.Size = UDim2.new(0, 260, 0, 165)
+BorderFrame.Position = UDim2.new(0.5, -130, 0.5, -82)
+BorderFrame.BackgroundColor3 = Color3.fromRGB(255,255,255)
+BorderFrame.BorderSizePixel = 0
+BorderFrame.Active = true
+BorderFrame.Draggable = true
+
+local BorderCorner = Instance.new("UICorner")
+BorderCorner.Parent = BorderFrame
+BorderCorner.CornerRadius = UDim.new(0, 14)
+
+local BorderGradient = Instance.new("UIGradient")
+BorderGradient.Parent = BorderFrame
+BorderGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255,255,255)),
+    ColorSequenceKeypoint.new(0.2, Color3.fromRGB(180,180,180)),
+    ColorSequenceKeypoint.new(0.4, Color3.fromRGB(0,0,0)),
+    ColorSequenceKeypoint.new(0.6, Color3.fromRGB(255,255,255)),
+    ColorSequenceKeypoint.new(0.8, Color3.fromRGB(100,100,100)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255,255,255))
+})
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = BorderFrame
+MainFrame.Size = UDim2.new(1, -4, 1, -4)
+MainFrame.Position = UDim2.new(0, 2, 0, 2)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15,15,15)
+MainFrame.BorderSizePixel = 0
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.Parent = MainFrame
+MainCorner.CornerRadius = UDim.new(0, 12)
+
+RunService.RenderStepped:Connect(function()
+    BorderGradient.Rotation = (BorderGradient.Rotation + 2) % 360
+end)
+
+local Title = Instance.new("TextLabel")
+Title.Parent = MainFrame
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundTransparency = 1
+Title.Text = "PUG HUB SOLS"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.TextColor3 = Color3.fromRGB(255,255,255)
+
+local Divider = Instance.new("Frame")
+Divider.Parent = MainFrame
+Divider.Size = UDim2.new(1, -20, 0, 1)
+Divider.Position = UDim2.new(0, 10, 0, 35)
+Divider.BackgroundColor3 = Color3.fromRGB(60,60,60)
+Divider.BorderSizePixel = 0
+
+------------------------------------------------
+-- ESP EGG Toggle
+------------------------------------------------
+local EggHolder = Instance.new("Frame")
+EggHolder.Parent = MainFrame
+EggHolder.Size = UDim2.new(1, -20, 0, 35)
+EggHolder.Position = UDim2.new(0, 10, 0, 45)
+EggHolder.BackgroundTransparency = 1
+
+local EggToggleFrame = Instance.new("Frame")
+EggToggleFrame.Parent = EggHolder
+EggToggleFrame.Size = UDim2.new(0, 50, 0, 24)
+EggToggleFrame.Position = UDim2.new(0, 0, 0.5, -12)
+EggToggleFrame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+EggToggleFrame.BorderSizePixel = 0
+
+local EggToggleCorner = Instance.new("UICorner")
+EggToggleCorner.Parent = EggToggleFrame
+EggToggleCorner.CornerRadius = UDim.new(1,0)
+
+local EggToggleButton = Instance.new("TextButton")
+EggToggleButton.Parent = EggToggleFrame
+EggToggleButton.Size = UDim2.new(0, 20, 0, 20)
+EggToggleButton.Position = UDim2.new(0, 2, 0, 2)
+EggToggleButton.BackgroundColor3 = Color3.fromRGB(255,255,255)
+EggToggleButton.BorderSizePixel = 0
+EggToggleButton.Text = ""
+
+local EggButtonCorner = Instance.new("UICorner")
+EggButtonCorner.Parent = EggToggleButton
+EggButtonCorner.CornerRadius = UDim.new(1,0)
+
+local EggLabel = Instance.new("TextLabel")
+EggLabel.Parent = EggHolder
+EggLabel.Size = UDim2.new(0, 150, 1, 0)
+EggLabel.Position = UDim2.new(0, 65, 0, 0)
+EggLabel.BackgroundTransparency = 1
+EggLabel.Text = "ESP EGG"
+EggLabel.Font = Enum.Font.GothamBold
+EggLabel.TextSize = 16
+EggLabel.TextXAlignment = Enum.TextXAlignment.Left
+EggLabel.TextColor3 = Color3.fromRGB(255,255,255)
+
+------------------------------------------------
+-- Anti AFK Toggle
+------------------------------------------------
+local AfkHolder = Instance.new("Frame")
+AfkHolder.Parent = MainFrame
+AfkHolder.Size = UDim2.new(1, -20, 0, 35)
+AfkHolder.Position = UDim2.new(0, 10, 0, 85)
+AfkHolder.BackgroundTransparency = 1
+
+local AfkToggleFrame = Instance.new("Frame")
+AfkToggleFrame.Parent = AfkHolder
+AfkToggleFrame.Size = UDim2.new(0, 50, 0, 24)
+AfkToggleFrame.Position = UDim2.new(0, 0, 0.5, -12)
+AfkToggleFrame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+AfkToggleFrame.BorderSizePixel = 0
+
+local AfkToggleCorner = Instance.new("UICorner")
+AfkToggleCorner.Parent = AfkToggleFrame
+AfkToggleCorner.CornerRadius = UDim.new(1,0)
+
+local AfkToggleButton = Instance.new("TextButton")
+AfkToggleButton.Parent = AfkToggleFrame
+AfkToggleButton.Size = UDim2.new(0, 20, 0, 20)
+AfkToggleButton.Position = UDim2.new(0, 2, 0, 2)
+AfkToggleButton.BackgroundColor3 = Color3.fromRGB(255,255,255)
+AfkToggleButton.BorderSizePixel = 0
+AfkToggleButton.Text = ""
+
+local AfkButtonCorner = Instance.new("UICorner")
+AfkButtonCorner.Parent = AfkToggleButton
+AfkButtonCorner.CornerRadius = UDim.new(1,0)
+
+local AfkLabel = Instance.new("TextLabel")
+AfkLabel.Parent = AfkHolder
+AfkLabel.Size = UDim2.new(0, 150, 1, 0)
+AfkLabel.Position = UDim2.new(0, 65, 0, 0)
+AfkLabel.BackgroundTransparency = 1
+AfkLabel.Text = "ANTI AFK"
+AfkLabel.Font = Enum.Font.GothamBold
+AfkLabel.TextSize = 16
+AfkLabel.TextXAlignment = Enum.TextXAlignment.Left
+AfkLabel.TextColor3 = Color3.fromRGB(255,255,255)
+
+------------------------------------------------
+-- AFK Timer UI
+------------------------------------------------
+local AfkBorder = Instance.new("Frame")
+AfkBorder.Parent = ScreenGui
+AfkBorder.Size = UDim2.new(0, 180, 0, 70)
+AfkBorder.Position = UDim2.new(0.5, -90, 0.5, 100)
+AfkBorder.BackgroundColor3 = Color3.fromRGB(255,255,255)
+AfkBorder.BorderSizePixel = 0
+AfkBorder.Visible = false
+AfkBorder.Active = true
+AfkBorder.Draggable = true
+
+local AfkBorderCorner = Instance.new("UICorner")
+AfkBorderCorner.Parent = AfkBorder
+AfkBorderCorner.CornerRadius = UDim.new(0, 14)
+
+local AfkGradient = Instance.new("UIGradient")
+AfkGradient.Parent = AfkBorder
+AfkGradient.Color = BorderGradient.Color
+
+local AfkMain = Instance.new("Frame")
+AfkMain.Parent = AfkBorder
+AfkMain.Size = UDim2.new(1, -4, 1, -4)
+AfkMain.Position = UDim2.new(0, 2, 0, 2)
+AfkMain.BackgroundColor3 = Color3.fromRGB(15,15,15)
+AfkMain.BorderSizePixel = 0
+
+local AfkMainCorner = Instance.new("UICorner")
+AfkMainCorner.Parent = AfkMain
+AfkMainCorner.CornerRadius = UDim.new(0, 12)
+
+local AfkTitle = Instance.new("TextLabel")
+AfkTitle.Parent = AfkMain
+AfkTitle.Size = UDim2.new(1, 0, 0, 25)
+AfkTitle.BackgroundTransparency = 1
+AfkTitle.Text = "AFK TIME"
+AfkTitle.Font = Enum.Font.GothamBold
+AfkTitle.TextSize = 16
+AfkTitle.TextColor3 = Color3.fromRGB(255,255,255)
+
+local AfkTimeLabel = Instance.new("TextLabel")
+AfkTimeLabel.Parent = AfkMain
+AfkTimeLabel.Size = UDim2.new(1, 0, 0, 30)
+AfkTimeLabel.Position = UDim2.new(0, 0, 0, 25)
+AfkTimeLabel.BackgroundTransparency = 1
+AfkTimeLabel.Text = "0s"
+AfkTimeLabel.Font = Enum.Font.GothamBold
+AfkTimeLabel.TextSize = 22
+AfkTimeLabel.TextColor3 = Color3.fromRGB(255,255,255)
+
+RunService.RenderStepped:Connect(function()
+    AfkGradient.Rotation = (AfkGradient.Rotation + 2) % 360
+
+    if AntiAfkEnabled then
+        local afkSeconds = math.floor(tick() - LastInputTime)
+        local minutes = math.floor(afkSeconds / 60)
+        local seconds = afkSeconds % 60
+
+        if minutes > 0 then
+            AfkTimeLabel.Text = minutes .. "m " .. seconds .. "s"
+        else
+            AfkTimeLabel.Text = seconds .. "s"
+        end
+    end
+end)
+
+------------------------------------------------
+-- Input Tracking
+------------------------------------------------
+UserInputService.InputBegan:Connect(function()
+    LastInputTime = tick()
+end)
+
+UserInputService.InputChanged:Connect(function()
+    LastInputTime = tick()
+end)
+
+task.spawn(function()
+    while true do
+        task.wait(5)
+
+        if AntiAfkEnabled and tick() - LastInputTime >= 180 then
+            VirtualInputManager:SendMouseButtonEvent(0, 0, 1, true, game, 0)
+            task.wait(0.05)
+            VirtualInputManager:SendMouseButtonEvent(0, 0, 1, false, game, 0)
+
+            LastInputTime = tick()
+        end
+    end
+end)
+
+------------------------------------------------
+-- Egg ESP
+------------------------------------------------
+local function applyEggGui(object)
+    if object:FindFirstChild("EggVisual") then return end
+
+    local Billboard = Instance.new("BillboardGui")
+    Billboard.Name = "EggVisual"
+    Billboard.Size = UDim2.new(0, 100, 0, 50)
+    Billboard.AlwaysOnTop = true
+    Billboard.Adornee = object
+    Billboard.ExtentsOffset = Vector3.new(0, 3, 0)
+    Billboard.Parent = object
+
+    local Label = Instance.new("TextLabel")
+    Label.Parent = Billboard
+    Label.Size = UDim2.new(1, 0, 1, 0)
+    Label.BackgroundTransparency = 1
+    Label.Text = "EGG"
+    Label.Font = Enum.Font.Arcade
+    Label.TextSize = 24
+    Label.TextColor3 = Color3.fromRGB(255,255,0)
+    Label.TextStrokeTransparency = 0
+    Label.TextStrokeColor3 = Color3.fromRGB(0,0,0)
+end
+
+local function removeEggVisuals()
+    for _, v in ipairs(Workspace:GetDescendants()) do
+        local gui = v:FindFirstChild("EggVisual")
+        if gui then
+            gui:Destroy()
+        end
+    end
+end
+
+local function checkAndApply(v)
+    if not EggEnabled then return end
+
+    if v.Name:lower():find("point_egg") then
+        local target
+
+        if v:IsA("Model") then
+            target = v.PrimaryPart or v:FindFirstChildWhichIsA("BasePart")
+        elseif v:IsA("BasePart") then
+            target = v
+        end
+
+        if target then
+            applyEggGui(target)
+        end
+    end
+end
+
+local function startTracking()
+    for _, v in ipairs(Workspace:GetDescendants()) do
+        checkAndApply(v)
+    end
+
+    Connections.DescendantAdded = Workspace.DescendantAdded:Connect(function(v)
+        task.wait(0.1)
+        checkAndApply(v)
+    end)
+end
+
+local function stopTracking()
+    if Connections.DescendantAdded then
+        Connections.DescendantAdded:Disconnect()
+        Connections.DescendantAdded = nil
+    end
+
+    removeEggVisuals()
+end
+
+------------------------------------------------
+-- Toggle Logic
+------------------------------------------------
+EggToggleButton.MouseButton1Click:Connect(function()
+    EggEnabled = not EggEnabled
+
+    if EggEnabled then
+        EggToggleFrame.BackgroundColor3 = Color3.fromRGB(70,170,70)
+
+        TweenService:Create(EggToggleButton,TweenInfo.new(0.15),{
+            Position = UDim2.new(1, -22, 0, 2)
+        }):Play()
+
+        startTracking()
+    else
+        EggToggleFrame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+
+        TweenService:Create(EggToggleButton,TweenInfo.new(0.15),{
+            Position = UDim2.new(0, 2, 0, 2)
+        }):Play()
+
+        stopTracking()
+    end
+end)
+
+AfkToggleButton.MouseButton1Click:Connect(function()
+    AntiAfkEnabled = not AntiAfkEnabled
+
+    if AntiAfkEnabled then
+        AfkToggleFrame.BackgroundColor3 = Color3.fromRGB(70,170,70)
+        AfkBorder.Visible = true
+        LastInputTime = tick()
+
+        TweenService:Create(AfkToggleButton,TweenInfo.new(0.15),{
+            Position = UDim2.new(1, -22, 0, 2)
+        }):Play()
+    else
+        AfkToggleFrame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+        AfkBorder.Visible = false
+
+        TweenService:Create(AfkToggleButton,TweenInfo.new(0.15),{
+            Position = UDim2.new(0, 2, 0, 2)
+        }):Play()
+    end
+end)
